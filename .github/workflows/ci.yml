@@ -1,0 +1,78 @@
+name: CI y APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backend:
+    name: Backend (tipos + pruebas con PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kivora
+          POSTGRES_PASSWORD: kivora_ci
+          POSTGRES_DB: kivora_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kivora" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgres://kivora:kivora_ci@localhost:5432/kivora_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  android:
+    name: App Flutter (análisis, pruebas y APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Compilar APK
+        # La URL del servidor por defecto se puede fijar con la variable de repositorio KIVORA_SERVER_URL.
+        # Siempre se puede cambiar dentro de la app (icono de servidor en la pantalla de bienvenida).
+        run: flutter build apk --release --dart-define=KIVORA_SERVER=${{ vars.KIVORA_SERVER_URL || 'http://10.0.2.2:8080' }}
+      - name: Renombrar APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/kivora-$(echo "$GITHUB_REF_NAME" | tr '/' '-').apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kivora-apk
+          path: app/build/app/outputs/flutter-apk/kivora-*.apk
+          retention-days: 30
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/app/outputs/flutter-apk/kivora-*.apk

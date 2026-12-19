@@ -1,0 +1,11 @@
+.env
+*.env.local
+node_modules/
+backend/dist/
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.keystore
+*.jks
+key.properties

@@ -1,0 +1,38 @@
+# Entorno de PRUEBAS local: PostgreSQL + backend KIVORA.
+#   1) cp .env.compose.example .env   (y rellena los valores)
+#   2) docker compose up -d --build
+#   3) La API queda en http://localhost:8080  (desde el emulador Android: http://10.0.2.2:8080)
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kivora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: kivora
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kivora"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 8080
+      DATABASE_URL: postgres://kivora:${POSTGRES_PASSWORD}@db:5432/kivora
+      JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET en .env}
+      AGE_VERIFICATION_PROVIDER: ${AGE_VERIFICATION_PROVIDER:-admin}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      RETRO_MESSAGE_RETENTION_DAYS: ${RETRO_MESSAGE_RETENTION_DAYS:-7}
+    ports:
+      - "8080:8080"
+
+volumes:
+  dbdata:

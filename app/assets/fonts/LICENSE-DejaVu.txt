@@ -1,0 +1,2 @@
+DejaVu Sans Mono — DejaVu fonts license (Bitstream Vera derived, free to use, modify and redistribute).
+https://dejavu-fonts.github.io/License.html
