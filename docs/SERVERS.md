@@ -1,5 +1,17 @@
 # Configuración de servidores (producción)
 
+## Prueba rápida desde el móvil: Render (gratis)
+
+Sin ordenador: todo se hace desde el navegador del móvil.
+
+1. Abre https://render.com/deploy?repo=https://github.com/chemagb-debug/kivora
+2. Regístrate en Render con **GitHub** y concede acceso al repositorio `kivora`.
+3. Render lee `render.yaml` y propone crear `kivora-api` y `kivora-db` (plan Free). En `ADMIN_EMAILS` escribe el email con el que te registrarás en la app.
+4. Pulsa **Deploy Blueprint** y espera a que `kivora-api` quede en verde (5–10 min la primera vez).
+5. Copia la URL del servicio (p. ej. `https://kivora-api-xxxx.onrender.com`) y ponla en la app: icono de servidor → «Guardar y probar».
+
+Limitaciones: el servicio se duerme tras 15 min sin uso (la primera petición tarda ~1 min) y la base de datos gratuita caduca a los 30 días. Para RETRO, regístrate con el email de `ADMIN_EMAILS`, solicita la verificación de edad y apruébala tú mismo en Perfil → Panel de moderación.
+
 ## Opción recomendada para empezar: un VPS en la UE
 
 Un VPS con 2–4 vCPU y 4–8 GB de RAM soporta cómodamente la fase 1 (miles de usuarios). Proveedores europeos (RGPD): Hetzner, OVHcloud, Scaleway.
