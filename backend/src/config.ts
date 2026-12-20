@@ -20,6 +20,13 @@ export function loadConfig() {
   if (nodeEnv === 'production' && jwtSecret.length < 32) {
     throw new Error('JWT_SECRET debe tener al menos 32 caracteres en producción');
   }
+  const storageDriver = (process.env.STORAGE_DRIVER ?? 'local') as 'local' | 's3';
+  if (!['local', 's3'].includes(storageDriver)) throw new Error('STORAGE_DRIVER debe ser local o s3');
+  if (storageDriver === 's3') for (const n of ['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) req(n);
+  const translationProvider = (process.env.TRANSLATION_PROVIDER ?? 'none') as 'none' | 'deepl' | 'libretranslate';
+  if (!['none', 'deepl', 'libretranslate'].includes(translationProvider)) throw new Error('TRANSLATION_PROVIDER debe ser none, deepl o libretranslate');
+  if (translationProvider === 'deepl') req('DEEPL_API_KEY');
+  if (translationProvider === 'libretranslate') req('LIBRETRANSLATE_URL');
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 8080),
@@ -34,6 +41,34 @@ export function loadConfig() {
     retroMessageRetentionDays: Number(process.env.RETRO_MESSAGE_RETENTION_DAYS ?? 7),
     authRateLimitPerMin: Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 10),
     corsOrigin: process.env.CORS_ORIGIN ?? '*',
+    storage: {
+      driver: storageDriver,
+      localDir: process.env.UPLOAD_DIR ?? './data/uploads',
+      s3Bucket: process.env.S3_BUCKET,
+      s3Endpoint: process.env.S3_ENDPOINT || undefined,
+      s3Region: process.env.S3_REGION ?? 'auto',
+      s3AccessKeyId: process.env.S3_ACCESS_KEY_ID,
+      s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+      signedUrlTtlSec: Number(process.env.S3_SIGNED_URL_TTL_SEC ?? 300),
+      maxUploadMb: Number(process.env.MAX_UPLOAD_MB ?? 25),
+    },
+    calls: {
+      stunUrls: (process.env.STUN_URLS ?? 'stun:stun.l.google.com:19302').split(',').map((s) => s.trim()).filter(Boolean),
+      turnUrls: (process.env.TURN_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+      turnSecret: process.env.TURN_SECRET ?? '',
+      turnTtlSec: Number(process.env.TURN_CREDENTIAL_TTL_SEC ?? 3600),
+      ringTimeoutSec: Number(process.env.CALL_RING_TIMEOUT_SEC ?? 45),
+    },
+    push: {
+      fcmServiceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON ?? '',
+    },
+    translation: {
+      provider: translationProvider,
+      deeplApiKey: process.env.DEEPL_API_KEY ?? '',
+      deeplApiUrl: process.env.DEEPL_API_URL ?? 'https://api-free.deepl.com',
+      libreUrl: process.env.LIBRETRANSLATE_URL ?? '',
+      libreApiKey: process.env.LIBRETRANSLATE_API_KEY ?? '',
+    },
     adminEmails: (process.env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   };
 }

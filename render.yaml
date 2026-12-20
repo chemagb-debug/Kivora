@@ -27,6 +27,12 @@ services:
         value: admin
       - key: ADMIN_EMAILS
         sync: false   # Render te lo pide al desplegar: el email con el que te registrarás en la app
+      # Adjuntos: el disco del plan gratuito se BORRA en cada despliegue o reinicio.
+      # Para conservar fotos y audios, crea un bucket en Cloudflare R2 y cambia a STORAGE_DRIVER=s3 (ver docs/SERVERS.md).
+      - key: STORAGE_DRIVER
+        value: local
+      - key: MAX_UPLOAD_MB
+        value: "15"
 
 databases:
   - name: kivora-db

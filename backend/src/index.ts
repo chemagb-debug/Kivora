@@ -2,6 +2,7 @@ import { loadConfig } from './config.js';
 import { createPool, migrate } from './db.js';
 import { buildApp } from './app.js';
 import { purgeRetro } from './retro.js';
+import { processStorageDeletions } from './routes/files.js';
 
 const cfg = loadConfig();
 const db = createPool(cfg.databaseUrl);
@@ -24,6 +25,11 @@ const purge = async () => {
 };
 setInterval(purge, 60 * 60 * 1000).unref();
 void purge();
+
+// Borrado físico de adjuntos eliminados y de subidas que nunca se enviaron
+const cleanFiles = () => processStorageDeletions(app).catch((e) => app.log.error(e, 'error limpiando archivos'));
+setInterval(cleanFiles, 15 * 60 * 1000).unref();
+void cleanFiles();
 
 const shutdown = async () => {
   await app.close();

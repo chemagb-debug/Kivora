@@ -3,6 +3,8 @@ import { parse, z } from '../validate.js';
 import { badRequest, forbidden, notFound } from '../errors.js';
 import { message as serializeMessage, publicUser } from '../serializers.js';
 import type { Db } from '../db.js';
+import { insertMessage as insertMsg, loadMessage, MSG_SELECT } from '../messages.js';
+import { queueFileDeletion } from './files.js';
 
 const MAX_GROUP = 256;
 const uuidParam = z.object({ id: z.uuid() });
@@ -71,24 +73,8 @@ export async function loadConversations(db: Db, userId: string, onlyId?: string)
 export async function conversationRoutes(app: FastifyInstance) {
   const { db, hub } = app;
 
-  async function insertMessage(convId: string, senderId: string | null, body: string, kind: 'text' | 'system' = 'text', replyToId?: string | null) {
-    const r = await db.query(
-      `WITH ins AS (
-         INSERT INTO messages (conversation_id, sender_id, body, kind, reply_to_id) VALUES ($1,$2,$3,$4,$5) RETURNING *
-       ), upd AS (
-         UPDATE conversations SET last_message_at = now() WHERE id=$1
-       )
-       SELECT ins.*, r.sender_id AS reply_sender_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
-       FROM ins LEFT JOIN messages r ON r.id = ins.reply_to_id`,
-      [convId, senderId, body, kind, replyToId ?? null],
-    );
-    if (senderId) {
-      await db.query('UPDATE conversation_members SET last_read_at=now() WHERE conversation_id=$1 AND user_id=$2', [convId, senderId]);
-    }
-    const msg = serializeMessage(r.rows[0]);
-    await hub.sendToConversation(convId, { type: 'chat.message', conversationId: convId, message: msg });
-    return msg;
-  }
+  const insertMessage = (convId: string, senderId: string | null, body: string, kind: 'text' | 'system' = 'text', replyToId?: string | null) =>
+    insertMsg(app, convId, senderId, body, { kind, replyToId });
 
   async function displayName(userId: string) {
     const r = await db.query('SELECT display_name FROM users WHERE id=$1', [userId]);
@@ -281,8 +267,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     const q = parse(z.object({ before: z.string().regex(/^\d+$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }), req.query);
     await membership(db, id, user.id);
     const r = await db.query(
-      `SELECT m.*, r.sender_id AS reply_sender_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
-       FROM messages m LEFT JOIN messages r ON r.id = m.reply_to_id
+      `${MSG_SELECT}
        WHERE m.conversation_id=$1 AND ($2::bigint IS NULL OR m.id < $2)
        ORDER BY m.id DESC LIMIT $3`,
       [id, q.before ?? null, q.limit],
@@ -293,7 +278,12 @@ export async function conversationRoutes(app: FastifyInstance) {
   app.post('/conversations/:id/messages', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = await app.requireAuth(req);
     const { id } = parse(uuidParam, req.params);
-    const b = parse(z.object({ body: z.string().trim().min(1).max(4000), replyToId: z.string().regex(/^\d+$/).nullish() }), req.body);
+    const b = parse(z.object({
+      body: z.string().trim().max(4000).default(''),
+      replyToId: z.string().regex(/^\d+$/).nullish(),
+      fileId: z.uuid().nullish(),
+    }), req.body);
+    if (!b.body && !b.fileId) throw badRequest('El mensaje está vacío');
     const c = await membership(db, id, user.id);
     if (c.kind === 'direct') {
       const other = await db.query('SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND user_id<>$2', [id, user.id]);
@@ -303,8 +293,19 @@ export async function conversationRoutes(app: FastifyInstance) {
       const r = await db.query('SELECT 1 FROM messages WHERE id=$1 AND conversation_id=$2', [b.replyToId, id]);
       if (!r.rowCount) throw badRequest('El mensaje citado no existe');
     }
+    let kind: 'text' | 'image' | 'video' | 'audio' | 'file' = 'text';
+    if (b.fileId) {
+      // El archivo debe ser tuyo, de esta conversación y no haberse enviado ya.
+      const f = await db.query(
+        `SELECT kind FROM files WHERE id=$1 AND conversation_id=$2 AND owner_id=$3 AND deleted_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM messages WHERE file_id=files.id)`,
+        [b.fileId, id, user.id],
+      );
+      if (!f.rowCount) throw badRequest('El archivo no existe o ya se envió');
+      kind = f.rows[0].kind;
+    }
     reply.status(201);
-    return { message: await insertMessage(id, user.id, b.body, 'text', b.replyToId) };
+    return { message: await insertMsg(app, id, user.id, b.body, { kind, replyToId: b.replyToId, fileId: b.fileId }) };
   });
 
   app.post('/conversations/:id/read', async (req) => {
@@ -329,12 +330,7 @@ export async function conversationRoutes(app: FastifyInstance) {
   }
 
   async function reloadAndBroadcast(msgId: string) {
-    const r = await db.query(
-      `SELECT m.*, r.sender_id AS reply_sender_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
-       FROM messages m LEFT JOIN messages r ON r.id = m.reply_to_id WHERE m.id=$1`,
-      [msgId],
-    );
-    const msg = serializeMessage(r.rows[0]);
+    const msg = (await loadMessage(app, msgId))!;
     await hub.sendToConversation(msg.conversationId, { type: 'chat.message.updated', conversationId: msg.conversationId, message: msg });
     return msg;
   }
@@ -343,7 +339,8 @@ export async function conversationRoutes(app: FastifyInstance) {
     const user = await app.requireAuth(req);
     const { id } = parse(z.object({ id: z.string().regex(/^\d+$/) }), req.params);
     const b = parse(z.object({ body: z.string().trim().min(1).max(4000) }), req.body);
-    await ownMessage(id, user.id);
+    const m = await ownMessage(id, user.id);
+    if (m.kind === 'call') throw badRequest('No se puede editar este mensaje');
     await db.query('UPDATE messages SET body=$2, edited_at=now() WHERE id=$1', [id, b.body]);
     return { message: await reloadAndBroadcast(id) };
   });
@@ -351,9 +348,10 @@ export async function conversationRoutes(app: FastifyInstance) {
   app.delete('/messages/:id', async (req) => {
     const user = await app.requireAuth(req);
     const { id } = parse(z.object({ id: z.string().regex(/^\d+$/) }), req.params);
-    await ownMessage(id, user.id);
-    // Se borra el contenido; queda el hueco "mensaje eliminado" para no romper el hilo.
-    await db.query(`UPDATE messages SET body='', deleted_at=now() WHERE id=$1`, [id]);
+    const m = await ownMessage(id, user.id);
+    // Se borra el contenido (y el adjunto); queda el hueco "mensaje eliminado" para no romper el hilo.
+    await db.query(`UPDATE messages SET body='', meta=NULL, deleted_at=now() WHERE id=$1`, [id]);
+    if (m.file_id) await queueFileDeletion(app, 'id=$1', [m.file_id]);
     return { message: await reloadAndBroadcast(id) };
   });
 }

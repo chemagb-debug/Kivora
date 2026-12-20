@@ -13,6 +13,9 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
 COPY package.json ./
+RUN mkdir -p /app/data/uploads && chown -R node:node /app/data
+ENV UPLOAD_DIR=/app/data/uploads
+VOLUME ["/app/data"]
 USER node
 EXPOSE 8080
 CMD ["node", "dist/index.js"]

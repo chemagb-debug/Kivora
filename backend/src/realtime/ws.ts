@@ -6,8 +6,10 @@ import type { Conn } from './hub.js';
 
 /**
  * Protocolo WebSocket (JSON). El primer mensaje debe ser {type:"auth", token}.
- * Cliente → servidor: ping, typing, retro.join, retro.leave, retro.say, retro.mod
- * Servidor → cliente: ready, pong, error, chat.*, retro.*, world.*, age.*
+ * Cliente → servidor: ping, typing, retro.join, retro.leave, retro.say, retro.mod,
+ *   call.invite, call.accept, call.reject, call.end, call.signal
+ * Servidor → cliente: ready, pong, error, chat.*, retro.*, world.*, age.*,
+ *   call.ringing, call.incoming, call.accepted, call.signal, call.ended
  */
 export async function registerWebSocket(app: FastifyInstance) {
   const { hub, db, cfg } = app;
@@ -70,6 +72,21 @@ export async function registerWebSocket(app: FastifyInstance) {
             break;
           case 'retro.mod':
             await hub.retroMod(conn, String(msg.roomId), String(msg.action), String(msg.targetUid), msg.minutes, msg.reason);
+            break;
+          case 'call.invite':
+            await app.calls.invite(conn, String(msg.conversationId), msg.media);
+            break;
+          case 'call.accept':
+            await app.calls.accept(conn, String(msg.callId));
+            break;
+          case 'call.reject':
+            await app.calls.reject(conn, String(msg.callId));
+            break;
+          case 'call.end':
+            await app.calls.end(conn, String(msg.callId));
+            break;
+          case 'call.signal':
+            app.calls.signal(conn, String(msg.callId), msg.data);
             break;
           default:
             throw new ApiError(400, 'unknown_type', 'Tipo de mensaje desconocido');
