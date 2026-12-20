@@ -70,4 +70,31 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: KAvatar(name: 'Ana López'))));
     expect(find.text('AL'), findsOneWidget);
   });
+
+  group('fase 2', () {
+    test('parsea mensajes con adjunto y llamadas', () {
+      final m = ChatMessage.fromJson({
+        'id': '9', 'conversationId': 'c1', 'senderId': 'u1', 'kind': 'audio', 'body': '', 'deleted': false,
+        'file': {'id': 'f1', 'kind': 'audio', 'mime': 'audio/mp4', 'size': 2048, 'name': 'nota.m4a', 'durationMs': 65000, 'url': '/v1/files/f1'},
+        'createdAt': '2026-12-20T10:00:00Z',
+      });
+      expect(m.file!.kind, 'audio');
+      expect(m.file!.sizeLabel, '2 KB');
+      expect(durationLabel(m.file!.durationMs!), '1:05');
+      final call = ChatMessage.fromJson({
+        'id': '10', 'conversationId': 'c1', 'senderId': 'u1', 'kind': 'call', 'body': 'Videollamada · 3:24',
+        'meta': {'media': 'video', 'status': 'ended', 'durationSec': 204}, 'createdAt': '2026-12-20T10:00:00Z',
+      });
+      expect(call.meta!['media'], 'video');
+      expect(call.file, isNull);
+    });
+
+    test('vista previa de mensajes multimedia', () {
+      expect(messagePreview('image', ''), '📷 Foto');
+      expect(messagePreview('image', 'playa'), '📷 playa');
+      expect(messagePreview('audio', ''), '🎤 Nota de voz');
+      expect(messagePreview('file', 'informe.pdf'), '📎 informe.pdf');
+      expect(messagePreview('text', 'hola', deleted: true), 'Mensaje eliminado');
+    });
+  });
 }

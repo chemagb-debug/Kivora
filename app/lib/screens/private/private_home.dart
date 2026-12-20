@@ -195,7 +195,7 @@ class _PrivateHomeState extends State<PrivateHome> with SingleTickerProviderStat
             } else {
               final mine = lm.senderId == myId;
               final who = c.isGroup && !mine ? '${c.members.where((m) => m.id == lm.senderId).firstOrNull?.displayName.split(' ').first ?? ''}: ' : '';
-              preview = '${mine ? 'Tú: ' : who}${lm.body}';
+              preview = '${mine ? 'Tú: ' : who}${messagePreview(lm.kind, lm.body)}';
             }
           }
           return ListTile(

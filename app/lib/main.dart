@@ -8,6 +8,12 @@ import 'core/theme.dart';
 import 'screens/welcome.dart';
 import 'screens/home_shell.dart';
 import 'ui/widgets.dart';
+import 'core/models.dart';
+import 'screens/call/call_screen.dart';
+import 'screens/private/chat_screen.dart';
+
+/// Navegador global: permite abrir la pantalla de llamada o un chat desde fuera del árbol de widgets.
+final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +26,16 @@ Future<void> main() async {
   final session = Session();
   runApp(ChangeNotifierProvider.value(value: session, child: const KivoraApp()));
   await session.init();
+  session.calls.onIncoming = () {
+    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const CallScreen()));
+  };
+  session.notifications.onOpenConversation = (id) async {
+    try {
+      final r = await session.api.get('/v1/conversations/$id');
+      final conv = Conversation.fromJson(r['conversation']);
+      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(conversation: conv)));
+    } catch (_) {}
+  };
 }
 
 class KivoraApp extends StatelessWidget {
@@ -28,6 +44,7 @@ class KivoraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'KIVORA',
       debugShowCheckedModeBanner: false,
       theme: K.theme(),

@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'models.dart';
 import 'realtime.dart';
+import 'media_cache.dart';
+import 'calls.dart';
+import 'notifications.dart';
 
 /// Dirección por defecto: 10.0.2.2 es el "localhost" del ordenador visto desde el emulador de Android.
 /// En un móvil real se configura desde la pantalla de bienvenida (icono de servidor).
@@ -14,6 +17,9 @@ class Session extends ChangeNotifier {
   final _secure = const FlutterSecureStorage();
   late ApiClient api;
   late Realtime realtime;
+  late MediaCache media;
+  late CallController calls;
+  late LocalNotifications notifications;
   Me? me;
   bool ready = false;
   Map<String, dynamic>? serverInfo;
@@ -35,13 +41,20 @@ class Session extends ChangeNotifier {
       if (me != null) _clearLocal();
     };
     realtime = Realtime(api);
+    media = MediaCache(api);
+    calls = CallController(api, realtime);
+    calls.addListener(notifyListeners);
+    notifications = LocalNotifications(api, realtime);
+    await notifications.init().catchError((_) {});
     try {
       final refresh = await _secure.read(key: 'refresh_token');
       if (refresh != null) {
         api.refreshToken = refresh;
         final res = await api.get('/v1/me');
         me = Me.fromJson(res['user']);
+        _applyMe();
         realtime.connect();
+        unawaited(checkServer().catchError((_) => <String, dynamic>{}));
       }
     } catch (_) {
       // Sin conexión o sesión caducada: se muestra la bienvenida
@@ -83,19 +96,32 @@ class Session extends ChangeNotifier {
   void _onAuth(dynamic res) {
     api.setTokens(res as Map<String, dynamic>);
     me = Me.fromJson(res['user']);
+    _applyMe();
     realtime.connect();
+    unawaited(checkServer().catchError((_) => <String, dynamic>{}));
+    unawaited(notifications.requestPermission().catchError((_) {}));
     notifyListeners();
   }
+
+  void _applyMe() {
+    notifications.myId = me?.id;
+    notifications.showPreviews = me?.notifyPreviews ?? false;
+  }
+
+  /// Funciones que el servidor declara disponibles (fase 2: media, calls, translation, push).
+  bool feature(String name) => serverInfo?['features']?[name] == true;
 
   Future<void> reloadMe() async {
     final res = await api.get('/v1/me');
     me = Me.fromJson(res['user']);
+    _applyMe();
     notifyListeners();
   }
 
   Future<void> updateProfile(Map<String, dynamic> patch) async {
     final res = await api.patch('/v1/me', patch);
     me = Me.fromJson(res['user']);
+    _applyMe();
     notifyListeners();
   }
 
@@ -112,7 +138,9 @@ class Session extends ChangeNotifier {
   }
 
   void _clearLocal() {
+    if (calls.busy) calls.hangUp();
     realtime.disconnect();
+    unawaited(media.clear());
     api.clearTokens();
     me = null;
     notifyListeners();
