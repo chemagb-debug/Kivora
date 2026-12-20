@@ -23,6 +23,8 @@ Capacidad aproximada: varios miles de usuarios registrados y cientos de conexion
 | Almacenamiento multimedia | R2: $0,0185/GB-mes (2027), **salida gratuita**, 10 GB gratis | 1 TB ≈ $19 |
 | Llamadas/videollamadas | LiveKit Cloud: Build gratis (5.000 min participante), Ship desde $50 (150.000 min, 250 GB), excedente $0,0005/min | $0 – $150 |
 | Push | FCM | €0 |
+| TURN para llamadas 1 a 1 | coturn en un VPS pequeño (el tráfico relayado suele ser una minoría de llamadas) | ≈ €5 – €20 |
+| Traducción | DeepL API Free: 500.000 caracteres/mes gratis; por encima, DeepL Pro (cuota fija + por carácter, ver tarifa vigente) o LibreTranslate autoalojado | €0 – variable |
 | Verificación de edad | Por verificación; precio según contrato (los proveedores no publican tarifa fija para la UE) | Variable: presupuestar por usuario de RETRO |
 | **Total orientativo** | | **≈ €150 – €400/mes** + verificaciones |
 
@@ -37,4 +39,4 @@ El coste depende del uso: se factura por tokens (texto) o por minuto (voz). Estr
 
 Llamadas/directos (LiveKit), almacenamiento (R2/S3), push (FCM) y pagos (Stripe/tiendas): se integran como proveedores. Así el arranque cuesta decenas de euros al mes y no miles.
 
-Fuentes: [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/), [LiveKit pricing](https://livekit.com/pricing), [Hetzner Cloud 2026 (bitdoze)](https://www.bitdoze.com/hetzner-cloud-cost-optimized-plans/).
+Fuentes: [DeepL API Free](https://support.deepl.com/hc/en-us/articles/360021200939-DeepL-API-Free), [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/), [LiveKit pricing](https://livekit.com/pricing), [Hetzner Cloud 2026 (bitdoze)](https://www.bitdoze.com/hetzner-cloud-cost-optimized-plans/).

@@ -77,3 +77,45 @@ Ver `backend/.env.example`. Ninguna clave va en el código.
 | `ACCESS_TOKEN_TTL_SEC` / `REFRESH_TOKEN_TTL_DAYS` | no | 900 / 60 |
 | `AUTH_RATE_LIMIT_PER_MIN` | no | Intentos de login/registro por minuto (10) |
 | `CORS_ORIGIN` | no | `*` o lista separada por comas |
+| `STORAGE_DRIVER` | no | `local` (por defecto) o `s3` |
+| `UPLOAD_DIR` | no | Carpeta de adjuntos con `local` (en Docker: volumen `/app/data`) |
+| `MAX_UPLOAD_MB` | no | 25 por defecto |
+| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | con `s3` | Para R2: endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, región `auto` |
+| `STUN_URLS` | no | `stun:stun.l.google.com:19302` por defecto |
+| `TURN_URLS`, `TURN_SECRET` | no | p. ej. `turn:turn.tudominio.com:3478?transport=udp,turns:turn.tudominio.com:5349`; el secreto es el `static-auth-secret` de coturn |
+| `CALL_RING_TIMEOUT_SEC` | no | 45 |
+| `FCM_SERVICE_ACCOUNT_JSON` | no | JSON (o base64) de la cuenta de servicio de Firebase. Vacío = push desactivado |
+| `TRANSLATION_PROVIDER` | no | `none` (por defecto), `deepl` o `libretranslate` |
+| `DEEPL_API_KEY`, `DEEPL_API_URL` | con `deepl` | `https://api-free.deepl.com` (Free) o `https://api.deepl.com` (Pro) |
+| `LIBRETRANSLATE_URL`, `LIBRETRANSLATE_API_KEY` | con `libretranslate` | URL de tu instancia |
+
+## Servicios de la fase 2
+
+### Adjuntos duraderos con Cloudflare R2
+1. Cloudflare → R2 → *Create bucket* (`kivora-media`). No lo hagas público.
+2. R2 → *Manage API tokens* → token con permiso *Object Read & Write* solo para ese bucket.
+3. En el servidor: `STORAGE_DRIVER=s3`, `S3_BUCKET=kivora-media`, `S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, `S3_REGION=auto` y las dos claves.
+
+En Render gratis **esto es necesario** si quieres conservar fotos y audios: su disco se borra en cada despliegue.
+
+### TURN para llamadas (coturn)
+En un VPS con IP pública (puertos 3478 UDP/TCP, 5349 TCP y el rango UDP 49152–65535):
+```
+# /etc/turnserver.conf
+use-auth-secret
+static-auth-secret=<SECRETO_LARGO_ALEATORIO>
+realm=turn.tudominio.com
+cert=/etc/letsencrypt/live/turn.tudominio.com/fullchain.pem
+pkey=/etc/letsencrypt/live/turn.tudominio.com/privkey.pem
+no-cli
+```
+Después: `TURN_URLS=turn:turn.tudominio.com:3478,turns:turn.tudominio.com:5349` y `TURN_SECRET=<el mismo secreto>`.
+
+### Push (Firebase Cloud Messaging)
+1. Crea un proyecto en Firebase y añade una app Android con el id `app.kivora.kivora`.
+2. Servidor: *Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada*; pega el JSON (en una línea o en base64) en `FCM_SERVICE_ACCOUNT_JSON`. **Nunca lo subas al repositorio.**
+3. App: descarga `google-services.json`. Con él se añadirá `firebase_messaging` a la app (paso pendiente; sin ese archivo no se puede compilar Firebase en la APK).
+
+### Traducción
+- DeepL: crea una cuenta *DeepL API Free* y pon `TRANSLATION_PROVIDER=deepl` y `DEEPL_API_KEY`.
+- LibreTranslate: `docker run -p 5000:5000 libretranslate/libretranslate` y `LIBRETRANSLATE_URL=http://host:5000`.

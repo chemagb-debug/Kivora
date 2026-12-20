@@ -69,6 +69,21 @@ Errores: `{ "error": { "code": "...", "message": "..." } }` con el código HTTP 
 | POST | `/v1/retro/reports` | Denunciar (`roomId, messageId? , uid?, reason, details?`) |
 | GET / POST / DELETE | `/v1/retro/blocks[/:uid]` | Bloqueo personal por identificador anónimo |
 
+## Adjuntos, llamadas, push y traducción (fase 2)
+| Método | Ruta | Notas |
+|---|---|---|
+| POST | `/v1/conversations/:id/files` | `multipart/form-data`: campos opcionales `kind` (`audio`/`file`) y `durationMs`, después `file`. Devuelve `{file}` |
+| POST | `/v1/conversations/:id/messages` | Ahora acepta `fileId` (y `body` opcional como pie) |
+| GET | `/v1/files/:id` | Solo miembros. `local`: contenido con `Range`; `s3`: 302 a URL firmada |
+| GET | `/v1/calls/ice-servers` | STUN/TURN con credenciales temporales |
+| GET | `/v1/calls/history/:conversationId` | Últimas 50 llamadas |
+| PUT / DELETE | `/v1/me/push-token` | `token, platform` |
+| PATCH | `/v1/me` | Además: `preferredLanguage`, `notifyPreviews` |
+| POST | `/v1/messages/:id/translate` | `target` (es, en, fr…). 501 si no hay proveedor |
+| GET | `/v1/translate/languages` | |
+
+Los mensajes incluyen `file` (`id, kind, mime, size, name, durationMs, url`) y `meta` (en llamadas: `media, status, durationSec`). `kind` puede ser `text, system, image, video, audio, file, call`.
+
 ## Verificación de edad y administración
 | Método | Ruta |
 |---|---|
@@ -93,5 +108,8 @@ Primer mensaje: `{"type":"auth","token":"<accessToken>"}` → `{"type":"ready"}`
 | `retro.leave` | `roomId` |
 | `retro.say` | `roomId, body, replyToId?` (`/me ...` = acción) |
 | `retro.mod` | `roomId, action (kick|mute|unmute|op|deop), targetUid, minutes?, reason?` |
+| `call.invite` | `conversationId, media (audio|video)` (solo chats individuales) |
+| `call.accept` / `call.reject` / `call.end` | `callId` |
+| `call.signal` | `callId, data` (`{sdp:{type,sdp}}` o `{candidate:{candidate,sdpMid,sdpMLineIndex}}`) |
 
-**Servidor → cliente**: `chat.message`, `chat.message.updated`, `chat.conversation.updated`, `chat.typing`, `retro.joined`, `retro.message`, `retro.presence`, `retro.users`, `retro.sanction`, `retro.closed`, `world.follow`, `age.verification`, `error`.
+**Servidor → cliente**: `chat.message`, `chat.message.updated`, `chat.conversation.updated`, `chat.typing`, `retro.joined`, `retro.message`, `retro.presence`, `retro.users`, `retro.sanction`, `retro.closed`, `world.follow`, `age.verification`, `call.ringing`, `call.incoming`, `call.accepted`, `call.signal`, `call.ended` (`reason`: hangup, rejected, missed, cancelled, busy, disconnected, answered_elsewhere), `error`.

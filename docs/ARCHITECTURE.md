@@ -54,11 +54,17 @@ Fases siguientes añaden (sin rehacer lo anterior): almacenamiento de objetos + 
 - Las denuncias guardan una copia del mensaje denunciado para revisión humana.
 - Exportación y borrado de cuenta desde la app.
 
-## Cifrado de extremo a extremo (fase 2)
+## Multimedia y llamadas (fase 2)
 
-En la fase 1 los mensajes viajan cifrados por TLS y se guardan en el servidor. La app lo indica claramente en cada chat. **No se presenta como cifrado de extremo a extremo.**
+- **Adjuntos**: la app sube el archivo (`multipart`) a la conversación y después envía el mensaje con `fileId`. El servidor detecta el tipo por los bytes mágicos (`file-type`), guarda en `Storage` (local o S3) bajo `c/<conversación>/<archivo>` y registra metadatos en `files`. La descarga exige ser miembro; con S3 se responde con una URL firmada de 5 minutos y la app la pide sin enviar el token. Un *trigger* de PostgreSQL encola en `storage_deletions` cualquier archivo borrado (también por cascada) y un proceso periódico lo elimina del almacenamiento.
+- **Llamadas**: el servidor solo hace señalización (`call.invite/accept/reject/end/signal` por el WebSocket existente) y guarda el historial en `calls`. Audio y vídeo van entre dispositivos con DTLS-SRTP (obligatorio en WebRTC). Si la red no permite conexión directa, se usa un TURN con credenciales temporales HMAC (estándar *TURN REST API*). Las llamadas de grupo se harán con un SFU (LiveKit) porque la malla P2P no escala más allá de 3–4 personas.
+- **Notificaciones**: con la app viva en segundo plano se usan avisos locales a partir del WebSocket. Para la app cerrada, el servidor envía mensajes FCM de datos solo a usuarios sin conexión, sin el texto salvo que el usuario lo active.
 
-Plan para la fase 2:
+## Cifrado de extremo a extremo (pendiente)
+
+Hoy los mensajes viajan cifrados por TLS y se guardan en el servidor. La app lo indica claramente en cada chat. **No se presenta como cifrado de extremo a extremo.**
+
+Plan:
 1. Protocolo **Signal** (X3DH/PQXDH + Double Ratchet) mediante `libsignal` (auditado, mantenido por Signal), expuesto a Flutter por FFI.
 2. El servidor pasa a almacenar solo paquetes de claves públicas por dispositivo y mensajes cifrados.
 3. Grupos con *Sender Keys*; evaluación de **MLS (RFC 9420)** para grupos grandes.
