@@ -8,6 +8,7 @@ import 'realtime.dart';
 import 'media_cache.dart';
 import 'calls.dart';
 import 'notifications.dart';
+import 'push.dart';
 
 /// Dirección por defecto: 10.0.2.2 es el "localhost" del ordenador visto desde el emulador de Android.
 /// En un móvil real se configura desde la pantalla de bienvenida (icono de servidor).
@@ -20,6 +21,7 @@ class Session extends ChangeNotifier {
   late MediaCache media;
   late CallController calls;
   late LocalNotifications notifications;
+  late PushService push;
   Me? me;
   bool ready = false;
   Map<String, dynamic>? serverInfo;
@@ -46,6 +48,8 @@ class Session extends ChangeNotifier {
     calls.addListener(notifyListeners);
     notifications = LocalNotifications(api, realtime);
     await notifications.init().catchError((_) {});
+    push = PushService(api);
+    await push.init();
     try {
       final refresh = await _secure.read(key: 'refresh_token');
       if (refresh != null) {
@@ -55,6 +59,7 @@ class Session extends ChangeNotifier {
         _applyMe();
         realtime.connect();
         unawaited(checkServer().catchError((_) => <String, dynamic>{}));
+        unawaited(push.register());
       }
     } catch (_) {
       // Sin conexión o sesión caducada: se muestra la bienvenida
@@ -100,6 +105,7 @@ class Session extends ChangeNotifier {
     realtime.connect();
     unawaited(checkServer().catchError((_) => <String, dynamic>{}));
     unawaited(notifications.requestPermission().catchError((_) {}));
+    unawaited(push.register());
     notifyListeners();
   }
 
@@ -126,6 +132,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await push.unregister();
     try {
       await api.post('/v1/auth/logout');
     } catch (_) {}

@@ -112,13 +112,13 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
 
   app.get('/health', async () => {
     await db.query('SELECT 1');
-    return { ok: true, service: 'kivora', version: '0.2.0' };
+    return { ok: true, service: 'kivora', version: '0.2.1' };
   });
 
   // Información pública del servidor: la app la usa para mostrar qué está realmente disponible.
   app.get('/v1/server-info', async () => ({
     name: 'KIVORA',
-    version: '0.2.0',
+    version: '0.2.1',
     phase: 2,
     ageVerificationProvider: cfg.ageVerificationProvider,
     minRegistrationAge: cfg.minRegistrationAge,
@@ -128,7 +128,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
       maxUploadMb: cfg.storage.maxUploadMb,
       calls: true,
       groupCalls: false,
-      turn: cfg.calls.turnUrls.length > 0 && !!cfg.calls.turnSecret,
+      turn: calls.turnConfigured,
       push: app.push.enabled,
       translation: cfg.translation.provider !== 'none',
       translationProvider: cfg.translation.provider,

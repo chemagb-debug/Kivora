@@ -185,7 +185,7 @@ class ProfileScreen extends StatelessWidget {
           _tile(context, Icons.logout, 'Cerrar sesión', () => s.logout()),
           _tile(context, Icons.delete_forever_outlined, 'Eliminar cuenta', () => _delete(context), danger: true),
           const SizedBox(height: 16),
-          const Center(child: Text('KIVORA 0.2.0 · Fase 2', style: TextStyle(color: K.textDim, fontSize: 12))),
+          const Center(child: Text('KIVORA 0.2.1 · Fase 2', style: TextStyle(color: K.textDim, fontSize: 12))),
         ]),
       ),
     );

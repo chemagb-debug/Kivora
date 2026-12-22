@@ -33,17 +33,41 @@ export class CallManager {
 
   constructor(private app: FastifyInstance) {}
 
-  iceServers(userId: string) {
+  get turnConfigured() {
     const c = this.app.cfg.calls;
+    return (c.turnUrls.length > 0 && !!c.turnSecret) || (!!c.cloudflareTurnKeyId && !!c.cloudflareTurnApiToken);
+  }
+
+  async iceServers(userId: string) {
+    const c = this.app.cfg.calls;
+    // 1) TURN de Cloudflare: credenciales temporales pedidas a su API (incluye sus propios STUN)
+    if (c.cloudflareTurnKeyId && c.cloudflareTurnApiToken) {
+      try {
+        const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(c.cloudflareTurnKeyId)}/credentials/generate-ice-servers`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${c.cloudflareTurnApiToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ttl: c.turnTtlSec }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          const j: any = await res.json();
+          if (Array.isArray(j.iceServers)) return { iceServers: j.iceServers, turn: true, provider: 'cloudflare', ttlSec: c.turnTtlSec };
+        }
+        this.app.log.warn({ status: res.status }, 'Cloudflare TURN no devolvió credenciales; se usa solo STUN');
+      } catch (e) {
+        this.app.log.warn({ err: e }, 'Cloudflare TURN no responde; se usa solo STUN');
+      }
+    }
     const servers: { urls: string[]; username?: string; credential?: string }[] = [];
     if (c.stunUrls.length) servers.push({ urls: c.stunUrls });
+    // 2) coturn propio: credenciales del "TURN REST API" (use-auth-secret / static-auth-secret)
     if (c.turnUrls.length && c.turnSecret) {
-      // Credenciales temporales del "TURN REST API" (coturn: use-auth-secret / static-auth-secret)
       const username = `${Math.floor(Date.now() / 1000) + c.turnTtlSec}:${userId}`;
       const credential = createHmac('sha1', c.turnSecret).update(username).digest('base64');
       servers.push({ urls: c.turnUrls, username, credential });
+      return { iceServers: servers, turn: true, provider: 'coturn', ttlSec: c.turnTtlSec };
     }
-    return { iceServers: servers, turn: c.turnUrls.length > 0 && !!c.turnSecret, ttlSec: c.turnTtlSec };
+    return { iceServers: servers, turn: false, provider: 'none', ttlSec: c.turnTtlSec };
   }
 
   private publicCall(call: Call) {
