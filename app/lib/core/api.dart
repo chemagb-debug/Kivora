@@ -123,6 +123,50 @@ class ApiClient {
     throw ApiException(res.statusCode, err?['code'] ?? 'error', err?['message'] ?? 'Error ${res.statusCode}');
   }
 
+  /// Sube un archivo (multipart) a una conversación. Devuelve el JSON del archivo.
+  Future<Map<String, dynamic>> upload(String conversationId, String filePath, String fileName, {String? kind, int? durationMs}) async {
+    final token = await freshAccessToken();
+    final req = http.MultipartRequest('POST', _uri('/v1/conversations/$conversationId/files'));
+    if (token != null) req.headers['authorization'] = 'Bearer $token';
+    // Los campos van antes del archivo: el servidor los lee al procesar el archivo.
+    if (kind != null) req.fields['kind'] = kind;
+    if (durationMs != null) req.fields['durationMs'] = '$durationMs';
+    req.files.add(await http.MultipartFile.fromPath('file', filePath, filename: fileName));
+    http.Response res;
+    try {
+      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(minutes: 5)));
+    } on TimeoutException {
+      throw ApiException(0, 'timeout', 'La subida tardó demasiado.');
+    } catch (_) {
+      throw ApiException(0, 'network', 'No se pudo subir el archivo.');
+    }
+    final data = _tryJson(res.bodyBytes);
+    if (res.statusCode == 201) return (data as Map<String, dynamic>)['file'] as Map<String, dynamic>;
+    final err = data is Map ? data['error'] : null;
+    throw ApiException(res.statusCode, err?['code'] ?? 'error', err?['message'] ?? 'Error ${res.statusCode}');
+  }
+
+  /// Descarga un adjunto. Si el servidor usa S3/R2 responde con una redirección a una URL firmada,
+  /// que se pide SIN el token (no debe salir del servidor KIVORA).
+  Future<List<int>> download(String path) async {
+    final token = await freshAccessToken();
+    final req = http.Request('GET', _uri(path))..followRedirects = false;
+    if (token != null) req.headers['authorization'] = 'Bearer $token';
+    var res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(minutes: 5)));
+    if (res.statusCode == 301 || res.statusCode == 302 || res.statusCode == 307) {
+      final loc = res.headers['location'];
+      if (loc == null) throw ApiException(res.statusCode, 'redirect', 'Redirección no válida');
+      res = await _http.get(Uri.parse(loc)).timeout(const Duration(minutes: 5));
+    }
+    if (res.statusCode != 200) {
+      final data = _tryJson(res.bodyBytes);
+      final err = data is Map ? data['error'] : null;
+      final msg = err is Map ? err['message'] as String? : null;
+      throw ApiException(res.statusCode, 'download_failed', msg ?? 'No se pudo descargar');
+    }
+    return res.bodyBytes;
+  }
+
   dynamic _tryJson(List<int> bytes) {
     if (bytes.isEmpty) return null;
     try {

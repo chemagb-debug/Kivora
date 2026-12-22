@@ -28,6 +28,7 @@ export class Hub {
   private rooms = new Map<string, Map<number, RoomMember>>();
   private retroBlocks = new Map<string, Set<string>>(); // userId -> usuarios bloqueados en RETRO
   private flood = new Map<string, number[]>();
+  private removeHooks: ((c: Conn) => void)[] = [];
 
   constructor(private cfg: Config, private db: Db, private log: FastifyBaseLogger) {}
 
@@ -39,7 +40,18 @@ export class Hub {
     return conn;
   }
 
+  onRemove(fn: (c: Conn) => void) {
+    this.removeHooks.push(fn);
+  }
+
+  connsOf(userId: string): Conn[] {
+    return [...(this.byUser.get(userId) ?? [])];
+  }
+
   remove(conn: Conn) {
+    for (const fn of this.removeHooks) {
+      try { fn(conn); } catch (e) { this.log.warn({ err: e }, 'hook de desconexión falló'); }
+    }
     for (const roomId of [...conn.rooms]) this.retroLeave(conn, roomId);
     const set = this.byUser.get(conn.userId);
     set?.delete(conn);

@@ -9,3 +9,4 @@ backend/dist/
 *.keystore
 *.jks
 key.properties
+backend/data/

@@ -154,6 +154,21 @@ class ProfileScreen extends StatelessWidget {
           if (me.bio.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 0), child: Text(me.bio, style: const TextStyle(color: K.textDim))),
           const SizedBox(height: 20),
           _tile(context, Icons.public, 'Ver mi perfil público', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileView(kivoraId: me.kivoraId)))),
+          _tile(context, Icons.translate, 'Idioma de traducción', () => _language(context), subtitle: _langs[me.preferredLanguage] ?? me.preferredLanguage),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Glass(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              radius: 16,
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: me.notifyPreviews,
+                onChanged: (v) => s.updateProfile({'notifyPreviews': v}).catchError((e) { if (context.mounted) showError(context, e); }),
+                title: const Text('Mostrar el texto en las notificaciones', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Si está apagado, solo verás quién te escribe.', style: TextStyle(color: K.textDim, fontSize: 12)),
+              ),
+            ),
+          ),
           _tile(context, Icons.devices_outlined, 'Dispositivos vinculados', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SessionsScreen()))),
           _tile(context, Icons.download_outlined, 'Exportar mis datos', () => _export(context)),
           _tile(context, Icons.rocket_launch_outlined, 'Hoja de ruta', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoadmapScreen(section: RoadmapSection.all)))),
@@ -170,8 +185,46 @@ class ProfileScreen extends StatelessWidget {
           _tile(context, Icons.logout, 'Cerrar sesión', () => s.logout()),
           _tile(context, Icons.delete_forever_outlined, 'Eliminar cuenta', () => _delete(context), danger: true),
           const SizedBox(height: 16),
-          const Center(child: Text('KIVORA 0.1.0 · Fase 1', style: TextStyle(color: K.textDim, fontSize: 12))),
+          const Center(child: Text('KIVORA 0.2.0 · Fase 2', style: TextStyle(color: K.textDim, fontSize: 12))),
         ]),
+      ),
+    );
+  }
+
+  static const _langs = {
+    'es': 'Español', 'en': 'English', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português', 'ca': 'Català',
+    'nl': 'Nederlands', 'pl': 'Polski', 'ro': 'Română', 'ar': 'العربية', 'zh': '中文', 'ja': '日本語', 'ko': '한국어', 'ru': 'Русский', 'uk': 'Українська', 'tr': 'Türkçe',
+  };
+
+  void _language(BuildContext context) {
+    final s = context.read<Session>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: ListView(shrinkWrap: true, children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                s.feature('translation')
+                    ? 'Los mensajes que elijas traducir se mostrarán en este idioma.'
+                    : 'Este servidor aún no tiene un servicio de traducción configurado.',
+                style: const TextStyle(color: K.textDim),
+              ),
+            ),
+            for (final e in _langs.entries)
+              ListTile(
+                title: Text(e.value),
+                trailing: s.me?.preferredLanguage == e.key ? const Icon(Icons.check, color: K.turquoise) : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  s.updateProfile({'preferredLanguage': e.key}).catchError((err) { if (context.mounted) showError(context, err); });
+                },
+              ),
+          ]),
+        ),
       ),
     );
   }

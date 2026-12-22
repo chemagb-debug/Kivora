@@ -52,11 +52,13 @@ const _all = <_Group>[
     _Item('RETRO: verificación de edad (modo admin; proveedor externo pendiente)', 'Hecho'),
   ]),
   _Group('Fase 2 · Comunicación avanzada', Icons.call_outlined, K.privateGrad, [
-    _Item('Cifrado de extremo a extremo (protocolo Signal)', 'Fase 2'),
-    _Item('Notas de voz, fotos, vídeos y archivos', 'Fase 2'),
-    _Item('Llamadas y videollamadas (WebRTC)', 'Fase 2'),
-    _Item('Notificaciones push', 'Fase 2'),
-    _Item('Traducción automática', 'Fase 2'),
+    _Item('Notas de voz, fotos, vídeos y archivos', 'Hecho'),
+    _Item('Llamadas y videollamadas 1 a 1 (WebRTC)', 'Hecho'),
+    _Item('Notificaciones con la app en segundo plano', 'Hecho'),
+    _Item('Notificaciones push con la app cerrada (requiere proyecto Firebase)', 'Preparado'),
+    _Item('Traducción bajo demanda (requiere DeepL o LibreTranslate)', 'Preparado'),
+    _Item('Llamadas de grupo (LiveKit)', 'Pendiente'),
+    _Item('Cifrado de extremo a extremo (protocolo Signal)', 'Pendiente'),
   ]),
   _Group('Fase 3 · Red social', Icons.public, K.worldGrad, [
     _Item('Shorts, canales y comunidades', 'Fase 3'),

@@ -8,7 +8,7 @@ Superaplicación de comunicación con tres universos conectados por una misma cu
 - **WORLD**: perfiles públicos, seguidores y descubrimiento que no premia a quien ya tiene más seguidores.
 - **RETRO**: salas de chat anónimas al estilo de 1999, solo para mayores de 18 años con verificación.
 
-Esta es la **fase 1** (aplicación base). Todo lo que aparece como funcional en la app tiene backend real detrás; lo que aún no existe se muestra marcado como «Fase N» y nunca simula funcionar.
+Incluye la **fase 1** (aplicación base) y la **fase 2, parte 1** (fotos, vídeos, archivos, notas de voz, llamadas y videollamadas 1 a 1, notificaciones y traducción opcional). Todo lo que aparece como funcional en la app tiene backend real detrás; lo que aún no existe se muestra marcado como «Fase N» y nunca simula funcionar.
 
 | Bienvenida | Universos | Private | Grupo en tiempo real |
 |---|---|---|---|

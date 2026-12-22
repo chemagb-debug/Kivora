@@ -1,15 +1,17 @@
 # Servicios y APIs externas
 
-La fase 1 **no depende de ningún servicio externo de pago**: solo un servidor con Node y PostgreSQL. Estos son los servicios que se necesitarán después. La app no simula ninguno: las secciones correspondientes aparecen como «Fase N».
+La fase 1 y la fase 2 **no dependen de ningún servicio externo de pago** para funcionar: basta un servidor con Node y PostgreSQL. Los servicios de la fase 2 (R2, TURN, FCM, DeepL) mejoran la experiencia y se activan con variables de entorno; sin ellos, la función correspondiente queda desactivada o limitada, nunca simulada. Estos son los servicios que se necesitarán después. La app no simula ninguno: las secciones correspondientes aparecen como «Fase N».
 
 | Fase | Necesidad | Opciones evaluadas | Recomendación inicial | Qué hace falta |
 |---|---|---|---|---|
 | 1 | Servidor + BD | VPS UE (Hetzner/OVH/Scaleway), Railway/Render + Neon/Supabase | VPS UE con Docker | Cuenta y dominio |
 | 1 | Verificación de edad | EUDI Wallet / app UE de verificación de edad, Yoti, Didit, Veriff | Modo `admin` en piloto → proveedor con doble anonimato | Contrato y claves API |
-| 2 | Notificaciones push | Firebase Cloud Messaging (Android/iOS) | FCM (gratuito) | Proyecto Firebase, `google-services.json`, cuenta de servicio |
-| 2 | Llamadas y videollamadas, compartir pantalla | LiveKit Cloud o autoalojado, Agora, Daily, Twilio | **LiveKit** (código abierto, se puede autoalojar después) | Claves API de LiveKit |
-| 2 | Audios, fotos, vídeos y archivos | Cloudflare R2, Backblaze B2, AWS S3, Wasabi | **Cloudflare R2** (sin coste de salida) | Cuenta Cloudflare, bucket y claves |
-| 2 | Transcripción y traducción | Whisper (autoalojado), Deepgram, Google, DeepL, LLM | Proveedor configurable | Claves del proveedor elegido |
+| 2 | Notificaciones push | Firebase Cloud Messaging (Android/iOS) | FCM (gratuito). **Servidor ya integrado** (`FCM_SERVICE_ACCOUNT_JSON`) | Proyecto Firebase propio; cuenta de servicio para el servidor y `google-services.json` para la app |
+| 2 | Llamadas 1 a 1 | WebRTC directo + STUN/TURN | **Implementado**: STUN público por defecto + **coturn** propio para redes con NAT estricto (`TURN_URLS`, `TURN_SECRET`) | Un VPS pequeño con coturn (o un TURN gestionado) |
+| 2 | Llamadas de grupo, compartir pantalla | LiveKit Cloud o autoalojado, Agora, Daily, Twilio | **LiveKit** (código abierto, se puede autoalojar después) | Claves API de LiveKit |
+| 2 | Audios, fotos, vídeos y archivos | Cloudflare R2, Backblaze B2, AWS S3, Wasabi | **Implementado** con cualquier S3 compatible; recomendado **Cloudflare R2** (sin coste de salida) | Cuenta Cloudflare, bucket y claves (`S3_*`) |
+| 2 | Traducción | DeepL, LibreTranslate, Google | **Implementado**: DeepL (API Free: 500.000 caracteres/mes gratis) o LibreTranslate autoalojado | Clave `DEEPL_API_KEY` o URL de LibreTranslate |
+| 2 | Transcripción | Whisper (autoalojado), Deepgram, Google | Pendiente | Claves del proveedor elegido |
 | 2 | Cifrado de extremo a extremo | libsignal (biblioteca, no servicio) | libsignal | — |
 | 3 | Directos y procesado de vídeo | LiveKit (Egress/HLS), Mux, Cloudflare Stream | LiveKit + R2 + CDN | Claves |
 | 4 | IA | Anthropic Claude, OpenAI, Google Gemini, modelos abiertos | Capa multi-proveedor | Claves API por proveedor |

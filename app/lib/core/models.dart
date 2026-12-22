@@ -9,7 +9,8 @@ DateTime? parseDate(dynamic v) => v == null ? null : DateTime.tryParse(v.toStrin
 
 class Me {
   final String id, kivoraId, email, displayName, bio, avatarColor;
-  final bool isPublic, isAdmin, isAdult, ageVerified;
+  final bool isPublic, isAdmin, isAdult, ageVerified, notifyPreviews;
+  final String preferredLanguage;
   Me.fromJson(Map<String, dynamic> j)
       : id = j['id'],
         kivoraId = j['kivoraId'],
@@ -20,7 +21,9 @@ class Me {
         isPublic = j['isPublic'] ?? true,
         isAdmin = j['isAdmin'] ?? false,
         isAdult = j['isAdult'] ?? false,
-        ageVerified = j['ageVerified'] ?? false;
+        ageVerified = j['ageVerified'] ?? false,
+        notifyPreviews = j['notifyPreviews'] ?? false,
+        preferredLanguage = j['preferredLanguage'] ?? 'es';
 }
 
 class PublicUser {
@@ -44,8 +47,55 @@ class PublicUser {
 class ReplyRef {
   final String id;
   final String? senderId;
-  final String body;
-  ReplyRef(this.id, this.senderId, this.body);
+  final String body, kind;
+  ReplyRef(this.id, this.senderId, this.body, [this.kind = 'text']);
+}
+
+/// Adjunto de un mensaje. Se descarga con el token desde [url].
+class FileRef {
+  final String id, kind, mime, name, url;
+  final int size;
+  final int? durationMs, width, height;
+  FileRef.fromJson(Map<String, dynamic> j)
+      : id = j['id'],
+        kind = j['kind'] ?? 'file',
+        mime = j['mime'] ?? 'application/octet-stream',
+        name = j['name'] ?? 'archivo',
+        url = j['url'] ?? '/v1/files/${j['id']}',
+        size = (j['size'] as num?)?.toInt() ?? 0,
+        durationMs = (j['durationMs'] as num?)?.toInt(),
+        width = (j['width'] as num?)?.toInt(),
+        height = (j['height'] as num?)?.toInt();
+
+  String get sizeLabel {
+    if (size < 1024) return '$size B';
+    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(0)} KB';
+    return '${(size / 1024 / 1024).toStringAsFixed(1)} MB';
+  }
+}
+
+String durationLabel(int ms) {
+  final s = (ms / 1000).round();
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+/// Texto corto para listas y citas.
+String messagePreview(String kind, String body, {bool deleted = false}) {
+  if (deleted) return 'Mensaje eliminado';
+  switch (kind) {
+    case 'image':
+      return body.isEmpty ? '📷 Foto' : '📷 $body';
+    case 'video':
+      return body.isEmpty ? '🎬 Vídeo' : '🎬 $body';
+    case 'audio':
+      return '🎤 Nota de voz';
+    case 'file':
+      return body.isEmpty ? '📎 Archivo' : '📎 $body';
+    case 'call':
+      return '📞 $body';
+    default:
+      return body;
+  }
 }
 
 class ChatMessage {
@@ -54,6 +104,8 @@ class ChatMessage {
   String body;
   bool deleted;
   final ReplyRef? replyTo;
+  final FileRef? file;
+  final Map<String, dynamic>? meta;
   final DateTime createdAt;
   DateTime? editedAt;
   ChatMessage.fromJson(Map<String, dynamic> j)
@@ -63,7 +115,11 @@ class ChatMessage {
         kind = j['kind'] ?? 'text',
         body = j['body'] ?? '',
         deleted = j['deleted'] ?? false,
-        replyTo = j['replyTo'] == null ? null : ReplyRef(j['replyTo']['id'].toString(), j['replyTo']['senderId'], j['replyTo']['body'] ?? ''),
+        replyTo = j['replyTo'] == null
+            ? null
+            : ReplyRef(j['replyTo']['id'].toString(), j['replyTo']['senderId'], j['replyTo']['body'] ?? '', j['replyTo']['kind'] ?? 'text'),
+        file = j['file'] == null ? null : FileRef.fromJson(j['file']),
+        meta = j['meta'] is Map ? Map<String, dynamic>.from(j['meta']) : null,
         createdAt = parseDate(j['createdAt']) ?? DateTime.now(),
         editedAt = parseDate(j['editedAt']);
 }

@@ -37,12 +37,35 @@
 - Panel de moderación para administradores.
 - CI con pruebas y compilación de APK; Docker y docker-compose.
 
+## Terminadas (fase 2, parte 1)
+
+**Multimedia en PRIVATE**
+- Fotos (galería o cámara), vídeos (galería o grabación, hasta 3 min), documentos y archivos, con pie de foto opcional.
+- Notas de voz grabadas en el chat (AAC), con reproductor y barra de progreso.
+- El servidor detecta el tipo real por el contenido (no por la extensión) y rechaza ejecutables y APK. El límite de tamaño es configurable (25 MB por defecto).
+- Solo los miembros de la conversación pueden descargar un adjunto. Borrar el mensaje borra el archivo, y las subidas que no se llegan a enviar se eliminan a las 24 h.
+- Almacenamiento intercambiable: disco local o S3 compatible (Cloudflare R2, AWS S3, MinIO).
+
+**Llamadas**
+- Llamadas y videollamadas 1 a 1 con WebRTC: sonando, aceptar o rechazar, silenciar, apagar la cámara, cambiar de cámara y altavoz.
+- La llamada se marca como ocupado, perdida (45 s) o rechazada, y queda en el chat con su duración. Tocarla devuelve la llamada.
+- Si se descuelga en un dispositivo, los demás dejan de sonar.
+- STUN configurable y TURN con credenciales temporales (coturn).
+
+**Notificaciones**
+- Avisos locales de mensajes y llamadas mientras la app sigue en segundo plano. Por defecto no muestran el texto, solo quién escribe (se puede cambiar en Perfil).
+- Envío push con FCM HTTP v1 implementado en el servidor. Se activa al configurar una cuenta de servicio de Firebase (ver pendientes para la app).
+
+**Traducción**
+- Traducir un mensaje concreto bajo demanda, al idioma elegido en Perfil. Solo se envía al proveedor el texto que pides traducir.
+- Proveedores reales: DeepL o LibreTranslate. Si no hay ninguno configurado, la opción no aparece.
+
 ## Pendientes
 
 | Fase | Funcionalidad |
 |---|---|
 | 1+ | Verificación de email y recuperación de contraseña (necesita proveedor de correo) · proveedor externo de verificación de edad · bloqueo biométrico de la app y de chats · carpetas y mensajes fijados · reacciones · mensajes temporales |
-| 2 | Cifrado de extremo a extremo (libsignal) · notas de voz y transcripción · fotos, vídeos, archivos originales · ubicación voluntaria · llamadas, videollamadas, grupales y compartir pantalla · notificaciones push · traducción automática · encuestas, eventos y calendario compartido · stickers y GIF |
+| 2 | Cifrado de extremo a extremo (libsignal) · recepción de push con la app cerrada (falta añadir Firebase a la app con tu `google-services.json`) · llamadas de grupo y compartir pantalla (LiveKit) · transcripción de notas de voz · miniaturas de vídeo · ubicación voluntaria · encuestas, eventos y calendario compartido · stickers y GIF |
 | 3 | Shorts, canales, comunidades, LIVE (directos, regalos, clips, programación), suscripciones, insignias, estadísticas |
 | 4 | KIVORA AI: asistente, voz, memoria configurable, resúmenes autorizados, subtítulos, moderación configurable, herramientas de creadores |
 | 5 | Pagos, regalos, monetización de creadores, Vault, miniaplicaciones, herramientas comerciales |
