@@ -6,8 +6,8 @@ La fase 1 y la fase 2 **no dependen de ningún servicio externo de pago** para f
 |---|---|---|---|---|
 | 1 | Servidor + BD | VPS UE (Hetzner/OVH/Scaleway), Railway/Render + Neon/Supabase | VPS UE con Docker | Cuenta y dominio |
 | 1 | Verificación de edad | EUDI Wallet / app UE de verificación de edad, Yoti, Didit, Veriff | Modo `admin` en piloto → proveedor con doble anonimato | Contrato y claves API |
-| 2 | Notificaciones push | Firebase Cloud Messaging (Android/iOS) | FCM (gratuito). **Servidor ya integrado** (`FCM_SERVICE_ACCOUNT_JSON`) | Proyecto Firebase propio; cuenta de servicio para el servidor y `google-services.json` para la app |
-| 2 | Llamadas 1 a 1 | WebRTC directo + STUN/TURN | **Implementado**: STUN público por defecto + **coturn** propio para redes con NAT estricto (`TURN_URLS`, `TURN_SECRET`) | Un VPS pequeño con coturn (o un TURN gestionado) |
+| 2 | Notificaciones push | Firebase Cloud Messaging (Android/iOS) | FCM (gratuito). **Integrado en servidor y app** | Proyecto Firebase propio: cuenta de servicio (`FCM_SERVICE_ACCOUNT_JSON`) y 4 variables `FIREBASE_*` en GitHub |
+| 2 | Llamadas 1 a 1 | WebRTC directo + STUN/TURN | **Implementado**: STUN público por defecto + TURN: **Cloudflare Realtime TURN** (1.000 GB/mes gratis, `CLOUDFLARE_TURN_*`) o **coturn** propio (`TURN_URLS`, `TURN_SECRET`) | Cuenta Cloudflare (la misma de R2) o un VPS con coturn |
 | 2 | Llamadas de grupo, compartir pantalla | LiveKit Cloud o autoalojado, Agora, Daily, Twilio | **LiveKit** (código abierto, se puede autoalojar después) | Claves API de LiveKit |
 | 2 | Audios, fotos, vídeos y archivos | Cloudflare R2, Backblaze B2, AWS S3, Wasabi | **Implementado** con cualquier S3 compatible; recomendado **Cloudflare R2** (sin coste de salida) | Cuenta Cloudflare, bucket y claves (`S3_*`) |
 | 2 | Traducción | DeepL, LibreTranslate, Google | **Implementado**: DeepL (API Free: 500.000 caracteres/mes gratis) o LibreTranslate autoalojado | Clave `DEEPL_API_KEY` o URL de LibreTranslate |

@@ -63,7 +63,20 @@ jobs:
       - name: Compilar APK
         # La URL del servidor por defecto se puede fijar con la variable de repositorio KIVORA_SERVER_URL.
         # Siempre se puede cambiar dentro de la app (icono de servidor en la pantalla de bienvenida).
-        run: flutter build apk --release --dart-define=KIVORA_SERVER=${{ vars.KIVORA_SERVER_URL || 'http://10.0.2.2:8080' }}
+        # Push (opcional): variables de repositorio FIREBASE_* con la configuración de la app Android de Firebase.
+        env:
+          KIVORA_SERVER: ${{ vars.KIVORA_SERVER_URL || 'https://kivora-api-6v63.onrender.com' }} # servidor de pruebas en Render
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: >-
+          flutter build apk --release
+          --dart-define=KIVORA_SERVER="$KIVORA_SERVER"
+          --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+          --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID"
+          --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID"
+          --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
       - name: Renombrar APK
         run: cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/kivora-$(echo "$GITHUB_REF_NAME" | tr '/' '-').apk"
       - uses: actions/upload-artifact@v4

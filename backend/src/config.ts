@@ -58,6 +58,9 @@ export function loadConfig() {
       turnSecret: process.env.TURN_SECRET ?? '',
       turnTtlSec: Number(process.env.TURN_CREDENTIAL_TTL_SEC ?? 3600),
       ringTimeoutSec: Number(process.env.CALL_RING_TIMEOUT_SEC ?? 45),
+      // TURN gestionado de Cloudflare (alternativa a coturn propio)
+      cloudflareTurnKeyId: process.env.CLOUDFLARE_TURN_KEY_ID ?? '',
+      cloudflareTurnApiToken: process.env.CLOUDFLARE_TURN_API_TOKEN ?? '',
     },
     push: {
       fcmServiceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON ?? '',

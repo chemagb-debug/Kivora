@@ -83,6 +83,7 @@ Ver `backend/.env.example`. Ninguna clave va en el código.
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | con `s3` | Para R2: endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, región `auto` |
 | `STUN_URLS` | no | `stun:stun.l.google.com:19302` por defecto |
 | `TURN_URLS`, `TURN_SECRET` | no | p. ej. `turn:turn.tudominio.com:3478?transport=udp,turns:turn.tudominio.com:5349`; el secreto es el `static-auth-secret` de coturn |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | no | TURN gestionado de Cloudflare (alternativa a coturn). Tiene prioridad si está configurado |
 | `CALL_RING_TIMEOUT_SEC` | no | 45 |
 | `FCM_SERVICE_ACCOUNT_JSON` | no | JSON (o base64) de la cuenta de servicio de Firebase. Vacío = push desactivado |
 | `TRANSLATION_PROVIDER` | no | `none` (por defecto), `deepl` o `libretranslate` |
@@ -98,7 +99,14 @@ Ver `backend/.env.example`. Ninguna clave va en el código.
 
 En Render gratis **esto es necesario** si quieres conservar fotos y audios: su disco se borra en cada despliegue.
 
-### TURN para llamadas (coturn)
+### TURN para llamadas: opción fácil, Cloudflare (sin servidor)
+1. Cloudflare → **Realtime** → **TURN Server** → *Create*.
+2. Copia el **Turn Token ID** y el **API Token** (empieza por `k1`).
+3. En Render → kivora-api → *Environment*: añade `CLOUDFLARE_TURN_KEY_ID` y `CLOUDFLARE_TURN_API_TOKEN` y guarda.
+
+El servidor pide a Cloudflare credenciales temporales para cada llamada; el token nunca llega a la app. Los primeros 1.000 GB al mes son gratis y después cuesta 0,05 $/GB ([precios](https://developers.cloudflare.com/realtime/pricing/)).
+
+### TURN para llamadas: servidor propio (coturn)
 En un VPS con IP pública (puertos 3478 UDP/TCP, 5349 TCP y el rango UDP 49152–65535):
 ```
 # /etc/turnserver.conf
@@ -114,7 +122,12 @@ Después: `TURN_URLS=turn:turn.tudominio.com:3478,turns:turn.tudominio.com:5349`
 ### Push (Firebase Cloud Messaging)
 1. Crea un proyecto en Firebase y añade una app Android con el id `app.kivora.kivora`.
 2. Servidor: *Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada*; pega el JSON (en una línea o en base64) en `FCM_SERVICE_ACCOUNT_JSON`. **Nunca lo subas al repositorio.**
-3. App: descarga `google-services.json`. Con él se añadirá `firebase_messaging` a la app (paso pendiente; sin ese archivo no se puede compilar Firebase en la APK).
+3. App: no hace falta `google-services.json`. En Firebase, en la app Android, copia estos cuatro datos (también aparecen dentro de `google-services.json`) y créalos en GitHub → repositorio → *Settings → Secrets and variables → Actions → Variables*:
+   - `FIREBASE_API_KEY` (`current_key` en el JSON)
+   - `FIREBASE_APP_ID` (`mobilesdk_app_id`, empieza por `1:`)
+   - `FIREBASE_SENDER_ID` (`project_number`)
+   - `FIREBASE_PROJECT_ID` (`project_id`)
+4. La siguiente APK que compile GitHub Actions ya registra el dispositivo y recibe avisos con la app cerrada. Sin esas variables la app funciona igual, solo sin push.
 
 ### Traducción
 - DeepL: crea una cuenta *DeepL API Free* y pon `TRANSLATION_PROVIDER=deepl` y `DEEPL_API_KEY`.

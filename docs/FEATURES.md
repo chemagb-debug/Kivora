@@ -50,11 +50,11 @@
 - Llamadas y videollamadas 1 a 1 con WebRTC: sonando, aceptar o rechazar, silenciar, apagar la cámara, cambiar de cámara y altavoz.
 - La llamada se marca como ocupado, perdida (45 s) o rechazada, y queda en el chat con su duración. Tocarla devuelve la llamada.
 - Si se descuelga en un dispositivo, los demás dejan de sonar.
-- STUN configurable y TURN con credenciales temporales (coturn).
+- STUN configurable y TURN con credenciales temporales: Cloudflare Realtime TURN (gestionado) o coturn propio.
 
 **Notificaciones**
 - Avisos locales de mensajes y llamadas mientras la app sigue en segundo plano. Por defecto no muestran el texto, solo quién escribe (se puede cambiar en Perfil).
-- Envío push con FCM HTTP v1 implementado en el servidor. Se activa al configurar una cuenta de servicio de Firebase (ver pendientes para la app).
+- Push con la app cerrada (Firebase Cloud Messaging): implementado en servidor y app. Se activa al configurar un proyecto Firebase propio (cuenta de servicio en el servidor y 4 variables en GitHub para compilar la APK).
 
 **Traducción**
 - Traducir un mensaje concreto bajo demanda, al idioma elegido en Perfil. Solo se envía al proveedor el texto que pides traducir.
@@ -65,7 +65,7 @@
 | Fase | Funcionalidad |
 |---|---|
 | 1+ | Verificación de email y recuperación de contraseña (necesita proveedor de correo) · proveedor externo de verificación de edad · bloqueo biométrico de la app y de chats · carpetas y mensajes fijados · reacciones · mensajes temporales |
-| 2 | Cifrado de extremo a extremo (libsignal) · recepción de push con la app cerrada (falta añadir Firebase a la app con tu `google-services.json`) · llamadas de grupo y compartir pantalla (LiveKit) · transcripción de notas de voz · miniaturas de vídeo · ubicación voluntaria · encuestas, eventos y calendario compartido · stickers y GIF |
+| 2 | Cifrado de extremo a extremo (libsignal) · llamadas de grupo y compartir pantalla (LiveKit) · transcripción de notas de voz · miniaturas de vídeo · ubicación voluntaria · encuestas, eventos y calendario compartido · stickers y GIF |
 | 3 | Shorts, canales, comunidades, LIVE (directos, regalos, clips, programación), suscripciones, insignias, estadísticas |
 | 4 | KIVORA AI: asistente, voz, memoria configurable, resúmenes autorizados, subtítulos, moderación configurable, herramientas de creadores |
 | 5 | Pagos, regalos, monetización de creadores, Vault, miniaplicaciones, herramientas comerciales |
