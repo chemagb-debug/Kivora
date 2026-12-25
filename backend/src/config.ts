@@ -72,6 +72,13 @@ export function loadConfig() {
       libreUrl: process.env.LIBRETRANSLATE_URL ?? '',
       libreApiKey: process.env.LIBRETRANSLATE_API_KEY ?? '',
     },
+    apk: {
+      // Token de GitHub de SOLO LECTURA del repositorio (contenido) para servir la APK a los invitados
+      githubToken: process.env.APK_GITHUB_TOKEN ?? '',
+      githubRepo: process.env.APK_GITHUB_REPO ?? '',
+      githubBranch: process.env.APK_GITHUB_BRANCH ?? 'apk-builds',
+      githubPath: process.env.APK_GITHUB_PATH ?? 'kivora.apk',
+    },
     adminEmails: (process.env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   };
 }

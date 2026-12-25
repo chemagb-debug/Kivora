@@ -154,6 +154,7 @@ class ProfileScreen extends StatelessWidget {
           if (me.bio.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 0), child: Text(me.bio, style: const TextStyle(color: K.textDim))),
           const SizedBox(height: 20),
           _tile(context, Icons.public, 'Ver mi perfil público', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileView(kivoraId: me.kivoraId)))),
+          _tile(context, Icons.share_outlined, 'Invitar amigos', () => shareInvite(s.serverUrl, me.kivoraId), subtitle: 'Envía tu ID @${me.kivoraId} por WhatsApp o SMS'),
           _tile(context, Icons.translate, 'Idioma de traducción', () => _language(context), subtitle: _langs[me.preferredLanguage] ?? me.preferredLanguage),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

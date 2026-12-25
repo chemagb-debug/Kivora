@@ -1,3 +1,4 @@
+import 'package:share_plus/share_plus.dart';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
@@ -222,4 +223,14 @@ String timeLabel(DateTime t) {
   if (diff == 1) return 'Ayer';
   if (diff < 7) return const ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][t.weekday - 1];
   return '${two(t.day)}/${two(t.month)}/${t.year % 100}';
+}
+
+/// Comparte una invitación a KIVORA (WhatsApp, SMS, Telegram…) con el enlace público del servidor.
+Future<void> shareInvite(String serverUrl, String kivoraId) async {
+  final base = serverUrl.endsWith('/') ? serverUrl.substring(0, serverUrl.length - 1) : serverUrl;
+  final link = '$base/i/$kivoraId';
+  await SharePlus.instance.share(ShareParams(
+    text: 'Te invito a KIVORA 👋 Mi ID es @$kivoraId. Instala la app y añádeme: $link',
+    subject: 'Invitación a KIVORA',
+  ));
 }

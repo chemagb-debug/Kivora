@@ -125,6 +125,11 @@ class _PrivateHomeState extends State<PrivateHome> with SingleTickerProviderStat
           Text('Private'),
         ]),
         actions: [
+          IconButton(
+            tooltip: 'Invitar amigos',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () { final s = context.read<Session>(); shareInvite(s.serverUrl, s.me!.kivoraId); },
+          ),
           IconButton(tooltip: 'Añadir contacto', icon: const Icon(Icons.person_add_alt), onPressed: _addContact),
           IconButton(
             tooltip: 'Nuevo grupo',
@@ -230,8 +235,16 @@ class _PrivateHomeState extends State<PrivateHome> with SingleTickerProviderStat
       return EmptyState(
         icon: Icons.people_outline,
         title: 'Sin contactos todavía',
-        subtitle: 'Pide a tus amigos su ID de KIVORA (por ejemplo @ana) y añádelos.',
-        action: FilledButton.icon(onPressed: _addContact, icon: const Icon(Icons.person_add_alt), label: const Text('Añadir contacto')),
+        subtitle: 'Invita a tus amigos por WhatsApp o SMS. Cuando se registren, añádelos con su ID de KIVORA (por ejemplo @ana).',
+        action: Column(mainAxisSize: MainAxisSize.min, children: [
+          FilledButton.icon(
+            onPressed: () { final s = context.read<Session>(); shareInvite(s.serverUrl, s.me!.kivoraId); },
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('Invitar amigos'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: _addContact, icon: const Icon(Icons.person_add_alt), label: const Text('Añadir por ID')),
+        ]),
       );
     }
     return RefreshIndicator(
