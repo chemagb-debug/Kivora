@@ -13,6 +13,9 @@ export function selfUser(u: any) {
     isAdult: ageFromBirthDate(u.birth_date) >= 18,
     ageVerified: !!u.age_verified_at,
     preferredLanguage: u.preferred_language ?? 'es',
+    phone: u.phone_e164 ?? null,
+    phoneVerified: !!u.phone_verified_at,
+    phoneDiscoverable: u.phone_discoverable ?? true,
     notifyPreviews: !!u.notify_previews,
     createdAt: u.created_at,
   };

@@ -24,6 +24,7 @@ import { fileRoutes } from './routes/files.js';
 import { translateRoutes } from './routes/translate.js';
 import { callRoutes } from './routes/calls.js';
 import { inviteRoutes } from './routes/invite.js';
+import { phoneRoutes } from './routes/phone.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -123,6 +124,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
     phase: 2,
     ageVerificationProvider: cfg.ageVerificationProvider,
     minRegistrationAge: cfg.minRegistrationAge,
+    phoneVerification: { provider: cfg.phone.provider, required: cfg.phone.required, defaultRegion: cfg.phone.defaultRegion },
     features: {
       private: true, world: true, retro: true,
       media: true,
@@ -150,6 +152,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
   await app.register(translateRoutes, { prefix: '/v1' });
   await app.register(callRoutes, { prefix: '/v1/calls' });
   await app.register(inviteRoutes);
+  await app.register(phoneRoutes, { prefix: '/v1' });
   await app.register(registerWebSocket);
 
   return app;

@@ -10,6 +10,7 @@ import 'screens/home_shell.dart';
 import 'ui/widgets.dart';
 import 'core/models.dart';
 import 'screens/call/call_screen.dart';
+import 'screens/phone_verify_screen.dart';
 import 'screens/private/chat_screen.dart';
 
 /// Navegador global: permite abrir la pantalla de llamada o un chat desde fuera del árbol de widgets.
@@ -57,7 +58,8 @@ class KivoraApp extends StatelessWidget {
       ],
       home: Consumer<Session>(builder: (context, s, _) {
         if (!s.ready) return const _Splash();
-        return s.loggedIn ? const HomeShell() : const WelcomeScreen();
+        if (!s.loggedIn) return const WelcomeScreen();
+        return s.needsPhone ? const PhoneVerifyScreen() : const HomeShell();
       }),
     );
   }

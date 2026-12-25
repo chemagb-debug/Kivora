@@ -27,6 +27,12 @@ export function loadConfig() {
   if (!['none', 'deepl', 'libretranslate'].includes(translationProvider)) throw new Error('TRANSLATION_PROVIDER debe ser none, deepl o libretranslate');
   if (translationProvider === 'deepl') req('DEEPL_API_KEY');
   if (translationProvider === 'libretranslate') req('LIBRETRANSLATE_URL');
+  const phoneProvider = (process.env.PHONE_VERIFICATION_PROVIDER ?? 'none') as 'none' | 'whatsapp' | 'dev';
+  if (!['none', 'whatsapp', 'dev'].includes(phoneProvider)) throw new Error('PHONE_VERIFICATION_PROVIDER debe ser none, whatsapp o dev');
+  if (phoneProvider === 'dev' && nodeEnv === 'production' && process.env.ALLOW_DEV_PHONE_VERIFICATION_IN_PRODUCTION !== 'true') {
+    throw new Error('PHONE_VERIFICATION_PROVIDER=dev no está permitido en producción');
+  }
+  if (phoneProvider === 'whatsapp') for (const n of ['WHATSAPP_NUMBER', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_APP_SECRET']) req(n);
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 8080),
@@ -71,6 +77,16 @@ export function loadConfig() {
       deeplApiUrl: process.env.DEEPL_API_URL ?? 'https://api-free.deepl.com',
       libreUrl: process.env.LIBRETRANSLATE_URL ?? '',
       libreApiKey: process.env.LIBRETRANSLATE_API_KEY ?? '',
+    },
+    phone: {
+      provider: phoneProvider,
+      // Por defecto, con un proveedor activo el número es obligatorio para usar la app
+      required: phoneProvider !== 'none' && process.env.REQUIRE_PHONE !== 'false',
+      defaultRegion: process.env.PHONE_DEFAULT_REGION ?? 'ES',
+      whatsappNumber: (process.env.WHATSAPP_NUMBER ?? '').replace(/[^0-9]/g, ''),
+      whatsappVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN ?? '',
+      whatsappAppSecret: process.env.WHATSAPP_APP_SECRET ?? '',
+      challengeTtlMin: Number(process.env.PHONE_CHALLENGE_TTL_MIN ?? 15),
     },
     apk: {
       // Token de GitHub de SOLO LECTURA del repositorio (contenido) para servir la APK a los invitados

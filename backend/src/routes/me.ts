@@ -12,6 +12,7 @@ const patchSchema = z.object({
   isPublic: z.boolean().optional(),
   preferredLanguage: z.enum(LANGUAGES).optional(),
   notifyPreviews: z.boolean().optional(),
+  phoneDiscoverable: z.boolean().optional(),
 });
 
 export async function meRoutes(app: FastifyInstance) {
@@ -35,9 +36,10 @@ export async function meRoutes(app: FastifyInstance) {
          is_public = COALESCE($5, is_public),
          preferred_language = COALESCE($6, preferred_language),
          notify_previews = COALESCE($7, notify_previews),
+         phone_discoverable = COALESCE($8, phone_discoverable),
          updated_at = now()
        WHERE id=$1 RETURNING *`,
-      [user.id, b.displayName ?? null, b.bio ?? null, b.avatarColor ?? null, b.isPublic ?? null, b.preferredLanguage ?? null, b.notifyPreviews ?? null],
+      [user.id, b.displayName ?? null, b.bio ?? null, b.avatarColor ?? null, b.isPublic ?? null, b.preferredLanguage ?? null, b.notifyPreviews ?? null, b.phoneDiscoverable ?? null],
     );
     return { user: selfUser(r.rows[0]) };
   });
@@ -97,7 +99,7 @@ export async function meRoutes(app: FastifyInstance) {
     const me = u.rows[0];
     return {
       exportedAt: new Date().toISOString(),
-      account: { ...selfUser(me), birthDate: me.birth_date, ageVerificationMethod: me.age_verification_method },
+      account: { ...selfUser(me), birthDate: me.birth_date, phoneVerifiedAt: me.phone_verified_at, ageVerificationMethod: me.age_verification_method },
       contacts: contacts.rows,
       conversations: convs.rows,
       messagesSent: msgs.rows,
