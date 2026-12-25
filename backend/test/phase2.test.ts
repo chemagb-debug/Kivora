@@ -193,3 +193,19 @@ describe('llamadas', () => {
     wa.close();
   });
 });
+
+describe('invitaciones', () => {
+  it('muestra la página de invitación sin datos personales y sin descarga si no está configurada', async () => {
+    const a = await s.register({ kivoraId: 'invita_ana', displayName: 'Ana Secreta' });
+    const page = await fetch(base() + '/i/invita_ana');
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain('@invita_ana');
+    expect(html).not.toContain('Ana Secreta');
+    expect(html).not.toContain(a.user.email);
+    expect(html).not.toContain('/download/kivora.apk');
+    const xss = await (await fetch(base() + '/i/%3Cscript%3E')).text();
+    expect(xss).not.toContain('<script>');
+    expect((await fetch(base() + '/download/kivora.apk')).status).toBe(404);
+  });
+});

@@ -23,6 +23,7 @@ import { Push } from './push.js';
 import { fileRoutes } from './routes/files.js';
 import { translateRoutes } from './routes/translate.js';
 import { callRoutes } from './routes/calls.js';
+import { inviteRoutes } from './routes/invite.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -132,6 +133,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
       push: app.push.enabled,
       translation: cfg.translation.provider !== 'none',
       translationProvider: cfg.translation.provider,
+      appDownload: !!(cfg.apk.githubRepo && cfg.apk.githubToken),
       ai: false, live: false, e2ee: false,
     },
   }));
@@ -147,6 +149,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean } =
   await app.register(fileRoutes, { prefix: '/v1' });
   await app.register(translateRoutes, { prefix: '/v1' });
   await app.register(callRoutes, { prefix: '/v1/calls' });
+  await app.register(inviteRoutes);
   await app.register(registerWebSocket);
 
   return app;
