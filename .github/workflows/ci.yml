@@ -84,6 +84,23 @@ jobs:
           name: kivora-apk
           path: app/build/app/outputs/flutter-apk/kivora-*.apk
           retention-days: 30
+      - name: Publicar la APK en la rama apk-builds
+        # Deja la última APK de main como archivo .apk suelto (sin ZIP) para descargarla desde el móvil:
+        # https://github.com/<repo>/raw/apk-builds/kivora.apk  (repositorio privado: requiere sesión en GitHub)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          pub="$RUNNER_TEMP/apk-builds"
+          mkdir -p "$pub" && cd "$pub"
+          git init -q -b apk-builds
+          cp "$GITHUB_WORKSPACE/app/build/app/outputs/flutter-apk/app-release.apk" kivora.apk
+          version=$(grep '^version:' "$GITHUB_WORKSPACE/app/pubspec.yaml" | awk '{print $2}')
+          printf '# APK de KIVORA\n\nVersión %s, compilada desde %s.\n\nDescarga: [kivora.apk](kivora.apk)\n' "$version" "$GITHUB_SHA" > README.md
+          git add kivora.apk README.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "APK $version ($GITHUB_SHA)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-builds
       - name: Publicar release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
