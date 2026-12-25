@@ -18,3 +18,12 @@ La fase 1 y la fase 2 **no dependen de ningún servicio externo de pago** para f
 | 5 | Pagos | Stripe Connect, Google Play Billing, Apple IAP | Stripe Connect (web/creadores) + facturación de las tiendas para bienes digitales en la app | Cuentas de comerciante, cumplimiento de políticas de Google Play y Apple |
 | — | Correo (verificación de email, recuperación) | Amazon SES, Postmark, Brevo | Pendiente | Dominio verificado |
 | — | Errores y métricas | Sentry, Grafana Cloud, Better Stack | Pendiente | Cuenta |
+
+## WhatsApp Cloud API (verificación del número)
+
+- Para qué: verificar el número de cada usuario sin enviar SMS. El usuario envía `KIVORA <código>` al número de KIVORA.
+- Coste: opción gratuita (solo se reciben mensajes; KIVORA no envía ninguno).
+- Necesita: cuenta de Meta for Developers, app de tipo Empresa con el producto WhatsApp y un número sin WhatsApp.
+- Variables: `PHONE_VERIFICATION_PROVIDER=whatsapp`, `WHATSAPP_NUMBER`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+- Guía paso a paso: [PHONE_VERIFICATION.md](PHONE_VERIFICATION.md).
+- Estado: integración implementada y probada con avisos firmados simulados en los tests; pendiente de conectar la cuenta real.

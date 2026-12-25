@@ -69,3 +69,11 @@
 | 3 | Shorts, canales, comunidades, LIVE (directos, regalos, clips, programación), suscripciones, insignias, estadísticas |
 | 4 | KIVORA AI: asistente, voz, memoria configurable, resúmenes autorizados, subtítulos, moderación configurable, herramientas de creadores |
 | 5 | Pagos, regalos, monetización de creadores, Vault, miniaplicaciones, herramientas comerciales |
+
+## Número de teléfono y agenda (fase 2.2)
+
+- ✅ Verificación del número enviando un código por WhatsApp (sin SMS, opción gratuita). Necesita configurar la cuenta de Meta: ver PHONE_VERIFICATION.md.
+- ✅ Número obligatorio al entrar cuando la verificación está activada en el servidor.
+- ✅ "Buscar en mi agenda": quién de tus contactos usa KIVORA (con aviso y permiso), añadirlo o invitarlo por SMS.
+- ✅ Ajuste "Que me encuentren por mi número".
+- ⏳ Pendiente: activar en el servidor real (falta el número de KIVORA y la cuenta de Meta).

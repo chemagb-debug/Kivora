@@ -117,6 +117,11 @@ class Session extends ChangeNotifier {
   /// Funciones que el servidor declara disponibles (fase 2: media, calls, translation, push).
   bool feature(String name) => serverInfo?['features']?[name] == true;
 
+  /// El servidor exige número verificado y esta cuenta aún no lo tiene.
+  bool get needsPhone => serverInfo?['phoneVerification']?['required'] == true && me != null && !me!.phoneVerified;
+  String get phoneProvider => (serverInfo?['phoneVerification']?['provider'] as String?) ?? 'none';
+  String get phoneRegion => (serverInfo?['phoneVerification']?['defaultRegion'] as String?) ?? 'ES';
+
   Future<void> reloadMe() async {
     final res = await api.get('/v1/me');
     me = Me.fromJson(res['user']);

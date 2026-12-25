@@ -9,8 +9,9 @@ DateTime? parseDate(dynamic v) => v == null ? null : DateTime.tryParse(v.toStrin
 
 class Me {
   final String id, kivoraId, email, displayName, bio, avatarColor;
-  final bool isPublic, isAdmin, isAdult, ageVerified, notifyPreviews;
+  final bool isPublic, isAdmin, isAdult, ageVerified, notifyPreviews, phoneVerified, phoneDiscoverable;
   final String preferredLanguage;
+  final String? phone;
   Me.fromJson(Map<String, dynamic> j)
       : id = j['id'],
         kivoraId = j['kivoraId'],
@@ -23,7 +24,10 @@ class Me {
         isAdult = j['isAdult'] ?? false,
         ageVerified = j['ageVerified'] ?? false,
         notifyPreviews = j['notifyPreviews'] ?? false,
-        preferredLanguage = j['preferredLanguage'] ?? 'es';
+        preferredLanguage = j['preferredLanguage'] ?? 'es',
+        phone = j['phone'],
+        phoneVerified = j['phoneVerified'] ?? false,
+        phoneDiscoverable = j['phoneDiscoverable'] ?? true;
 }
 
 class PublicUser {

@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../ui/widgets.dart';
 import 'chat_screen.dart';
 import 'new_group_screen.dart';
+import 'agenda_screen.dart';
 import '../world/profile_view.dart';
 
 class PrivateHome extends StatefulWidget {
@@ -126,6 +127,14 @@ class _PrivateHomeState extends State<PrivateHome> with SingleTickerProviderStat
         ]),
         actions: [
           IconButton(
+            tooltip: 'Tu agenda',
+            icon: const Icon(Icons.contacts_outlined),
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const AgendaScreen()));
+              _loadContacts();
+            },
+          ),
+          IconButton(
             tooltip: 'Invitar amigos',
             icon: const Icon(Icons.share_outlined),
             onPressed: () { final s = context.read<Session>(); shareInvite(s.serverUrl, s.me!.kivoraId); },
@@ -238,6 +247,15 @@ class _PrivateHomeState extends State<PrivateHome> with SingleTickerProviderStat
         subtitle: 'Invita a tus amigos por WhatsApp o SMS. Cuando se registren, añádelos con su ID de KIVORA (por ejemplo @ana).',
         action: Column(mainAxisSize: MainAxisSize.min, children: [
           FilledButton.icon(
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const AgendaScreen()));
+              _loadContacts();
+            },
+            icon: const Icon(Icons.contacts_outlined),
+            label: const Text('Buscar en mi agenda'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
             onPressed: () { final s = context.read<Session>(); shareInvite(s.serverUrl, s.me!.kivoraId); },
             icon: const Icon(Icons.share_outlined),
             label: const Text('Invitar amigos'),

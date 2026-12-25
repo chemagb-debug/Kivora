@@ -113,3 +113,15 @@ Primer mensaje: `{"type":"auth","token":"<accessToken>"}` → `{"type":"ready"}`
 | `call.signal` | `callId, data` (`{sdp:{type,sdp}}` o `{candidate:{candidate,sdpMid,sdpMLineIndex}}`) |
 
 **Servidor → cliente**: `chat.message`, `chat.message.updated`, `chat.conversation.updated`, `chat.typing`, `retro.joined`, `retro.message`, `retro.presence`, `retro.users`, `retro.sanction`, `retro.closed`, `world.follow`, `age.verification`, `call.ringing`, `call.incoming`, `call.accepted`, `call.signal`, `call.ended` (`reason`: hangup, rejected, missed, cancelled, busy, disconnected, answered_elsewhere), `error`.
+
+## Teléfono y agenda
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/v1/phone/status` | `{phone, verified, discoverable, provider, required}` |
+| POST | `/v1/phone/challenge` | Crea un código. Devuelve `{provider, code, text, whatsappUrl, expiresInSec}`. 501 si no hay proveedor |
+| POST | `/v1/phone/dev-verify` | `{phone}` solo con el proveedor `dev` |
+| GET/POST | `/v1/webhooks/whatsapp` | Webhook de Meta (verificación del token y avisos firmados) |
+| POST | `/v1/contacts/discover` | `{phones: [E.164]}` (máx. 3000) → `{matches: [{phone, isContact, user}]}`. No se guarda nada |
+
+Evento en tiempo real: `phone.verified {phone}`. `PATCH /v1/me` acepta `phoneDiscoverable`.

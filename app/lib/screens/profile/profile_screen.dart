@@ -10,6 +10,7 @@ import '../roadmap_screen.dart';
 import '../world/profile_view.dart';
 import 'sessions_screen.dart';
 import 'admin_screen.dart';
+import '../phone_verify_screen.dart';
 
 const _palette = ['#8B5CF6', '#3B82F6', '#14B8A6', '#EC4899', '#F59E0B', '#06B6D4', '#A855F7', '#EF4444', '#22C55E', '#64748B'];
 
@@ -154,6 +155,28 @@ class ProfileScreen extends StatelessWidget {
           if (me.bio.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 0), child: Text(me.bio, style: const TextStyle(color: K.textDim))),
           const SizedBox(height: 20),
           _tile(context, Icons.public, 'Ver mi perfil público', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileView(kivoraId: me.kivoraId)))),
+          _tile(
+            context,
+            Icons.phone_android,
+            'Número de teléfono',
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneVerifyScreen(optional: true))),
+            subtitle: me.phoneVerified ? '${me.phone} · verificado' : (s.phoneProvider == 'none' ? 'Verificación aún no activada en el servidor' : 'Sin verificar'),
+          ),
+          if (me.phoneVerified)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Glass(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                radius: 16,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: me.phoneDiscoverable,
+                  onChanged: (v) => s.updateProfile({'phoneDiscoverable': v}).catchError((e) { if (context.mounted) showError(context, e); }),
+                  title: const Text('Que me encuentren por mi número', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Quien tenga tu número en su agenda verá que usas KIVORA.', style: TextStyle(color: K.textDim, fontSize: 12)),
+                ),
+              ),
+            ),
           _tile(context, Icons.share_outlined, 'Invitar amigos', () => shareInvite(s.serverUrl, me.kivoraId), subtitle: 'Envía tu ID @${me.kivoraId} por WhatsApp o SMS'),
           _tile(context, Icons.translate, 'Idioma de traducción', () => _language(context), subtitle: _langs[me.preferredLanguage] ?? me.preferredLanguage),
           Padding(
